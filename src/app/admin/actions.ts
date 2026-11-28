@@ -1,10 +1,9 @@
 "use server";
 
-import cloudinary from "cloudinary";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { unlink } from "node:fs/promises";
 import path from "node:path";
 import { db } from "@/db";
 import {
@@ -13,28 +12,39 @@ import {
   articles,
   faq,
   galleryItems,
+  homeAssets,
   packages,
   prices,
-  reservations,
 } from "@/db/schema";
 import bcrypt from "bcryptjs";
 import { getAdminSession } from "@/lib/auth";
+import { publicAdminEmailSchema } from "@/lib/admin-email";
 import {
-  buildPublicUrl,
-  deleteObject,
-  isStorageConfigured,
-  makeObjectKey,
-  uploadObject,
-} from "@/lib/storage";
-
-cloudinary.v2.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-});
+  deleteCloudinaryImage,
+  uploadCloudinaryImage,
+} from "@/lib/cloudinary";
+import { isHomeAssetKey } from "@/lib/home-assets";
 
 async function requireAdmin() {
   if (!(await getAdminSession())) throw new Error("Unauthorized");
+}
+
+function getOptionalImage(formData: FormData, name: string): File | null {
+  const value = formData.get(name);
+  if (value === null || value === "") return null;
+  if (!(value instanceof File)) throw new Error("File gambar tidak valid");
+  return value.size > 0 ? value : null;
+}
+
+function getRequiredImage(formData: FormData, name: string): File {
+  const file = getOptionalImage(formData, name);
+  if (!file) throw new Error("Pilih file gambar terlebih dahulu");
+  return file;
+}
+
+function revalidateHome() {
+  revalidatePath("/id");
+  revalidatePath("/en");
 }
 
 const packageSchema = z.object({
@@ -56,9 +66,47 @@ export async function createPackage(formData: FormData) {
     descriptionId: formData.get("descriptionId"),
     descriptionEn: formData.get("descriptionEn"),
   });
-  await db.insert(packages).values(data);
+  const file = getOptionalImage(formData, "cover");
+  const image = file
+    ? await uploadCloudinaryImage(file, "citumang/packages")
+    : null;
+  await db.insert(packages).values({
+    ...data,
+    ...(image
+      ? {
+          coverCloudinaryPublicId: image.publicId,
+          coverCloudinaryUrl: image.url,
+        }
+      : {}),
+  });
   revalidatePath("/admin/packages");
   revalidatePath("/admin/dashboard");
+  revalidateHome();
+}
+
+export async function updatePackageCover(formData: FormData) {
+  await requireAdmin();
+  const id = z.coerce.number().int().positive().parse(formData.get("id"));
+  const [existing] = await db
+    .select({ id: packages.id })
+    .from(packages)
+    .where(eq(packages.id, id))
+    .limit(1);
+  if (!existing) throw new Error("Paket tidak ditemukan");
+  const image = await uploadCloudinaryImage(
+    getRequiredImage(formData, "cover"),
+    "citumang/packages",
+  );
+  await db
+    .update(packages)
+    .set({
+      coverCloudinaryPublicId: image.publicId,
+      coverCloudinaryUrl: image.url,
+      updatedAt: new Date(),
+    })
+    .where(eq(packages.id, id));
+  revalidatePath("/admin/packages");
+  revalidateHome();
 }
 
 export async function deletePackage(formData: FormData) {
@@ -105,7 +153,7 @@ export async function createArticle(formData: FormData) {
     rawKategoriId && String(rawKategoriId).trim() !== ""
       ? z.coerce.number().int().positive().parse(rawKategoriId)
       : undefined;
-  await db.insert(articles).values({
+  const articleData = {
     slug,
     titleId: z.string().trim().min(2).parse(formData.get("titleId")),
     titleEn: z.string().trim().min(2).parse(formData.get("titleEn")),
@@ -115,9 +163,48 @@ export async function createArticle(formData: FormData) {
     contentEn: String(formData.get("contentEn") ?? ""),
     published: formData.get("published") === "true",
     ...(kategoriId !== undefined ? { kategoriId } : {}),
+  };
+  const file = getOptionalImage(formData, "cover");
+  const image = file
+    ? await uploadCloudinaryImage(file, "citumang/articles")
+    : null;
+  await db.insert(articles).values({
+    ...articleData,
+    ...(image
+      ? {
+          coverCloudinaryPublicId: image.publicId,
+          coverCloudinaryUrl: image.url,
+        }
+      : {}),
   });
   revalidatePath("/admin/articles");
   revalidatePath("/admin/dashboard");
+  revalidateHome();
+}
+
+export async function updateArticleCover(formData: FormData) {
+  await requireAdmin();
+  const id = z.coerce.number().int().positive().parse(formData.get("id"));
+  const [existing] = await db
+    .select({ id: articles.id })
+    .from(articles)
+    .where(eq(articles.id, id))
+    .limit(1);
+  if (!existing) throw new Error("Artikel tidak ditemukan");
+  const image = await uploadCloudinaryImage(
+    getRequiredImage(formData, "cover"),
+    "citumang/articles",
+  );
+  await db
+    .update(articles)
+    .set({
+      coverCloudinaryPublicId: image.publicId,
+      coverCloudinaryUrl: image.url,
+      updatedAt: new Date(),
+    })
+    .where(eq(articles.id, id));
+  revalidatePath("/admin/articles");
+  revalidateHome();
 }
 
 export async function deleteArticle(formData: FormData) {
@@ -145,75 +232,55 @@ export async function toggleArticle(formData: FormData) {
 
 export async function createGalleryItem(formData: FormData) {
   await requireAdmin();
-
-  const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) {
-    throw new Error("File galeri belum dipilih");
-  }
-
-  const bytes = await file.arrayBuffer();
-  const buffer = Buffer.from(bytes);
-  const extension =
-    file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "img";
   const titleId = z.string().trim().min(2).parse(formData.get("titleId"));
   const titleEn = z.string().trim().min(2).parse(formData.get("titleEn"));
   const altId = z.string().trim().min(2).parse(formData.get("altId"));
   const altEn = z.string().trim().min(2).parse(formData.get("altEn"));
+  const image = await uploadCloudinaryImage(
+    getRequiredImage(formData, "file"),
+    "citumang/gallery",
+  );
 
-  // ── Coba upload ke MinIO ──────────────────────────────────────────────────
-  if (isStorageConfigured()) {
-    const objectKey = makeObjectKey("gallery", file.name);
-    const { publicUrl } = await uploadObject(objectKey, buffer, file.type);
-
-    await db.insert(galleryItems).values({
-      titleId,
-      titleEn,
-      altId,
-      altEn,
-      objectKey,
-      localUrl: publicUrl, // simpan URL MinIO di localUrl agar kompatibel dengan UI
-    });
-  } else {
-    // ── Fallback: simpan lokal (dev tanpa MinIO, atau MinIO belum dikonfigurasi) ──
-    const localFileName = `${crypto.randomUUID()}.${extension}`;
-    const localDirectory = path.join(process.cwd(), "public", "uploads", "gallery");
-    await mkdir(localDirectory, { recursive: true });
-    await writeFile(path.join(localDirectory, localFileName), buffer);
-    const localUrl = `/uploads/gallery/${localFileName}`;
-
-    // Coba Cloudinary jika tersedia
-    let cloudinaryPublicId: string | undefined;
-    let cloudinaryUrl: string | undefined;
-    if (
-      process.env.CLOUDINARY_CLOUD_NAME &&
-      process.env.CLOUDINARY_API_KEY &&
-      process.env.CLOUDINARY_API_SECRET
-    ) {
-      try {
-        const upload = await cloudinary.v2.uploader.upload(
-          `data:${file.type};base64,${buffer.toString("base64")}`,
-          { folder: "citumang/gallery", resource_type: "image" },
-        );
-        cloudinaryPublicId = upload.public_id;
-        cloudinaryUrl = upload.secure_url;
-      } catch {
-        // Cloudinary gagal — lanjutkan dengan local saja
-      }
-    }
-
-    await db.insert(galleryItems).values({
-      titleId,
-      titleEn,
-      altId,
-      altEn,
-      cloudinaryPublicId,
-      cloudinaryUrl,
-      localUrl,
-    });
-  }
+  await db.insert(galleryItems).values({
+    titleId,
+    titleEn,
+    altId,
+    altEn,
+    cloudinaryPublicId: image.publicId,
+    cloudinaryUrl: image.url,
+  });
 
   revalidatePath("/admin/gallery");
   revalidatePath("/admin/dashboard");
+  revalidateHome();
+}
+
+export async function updateGalleryImage(formData: FormData) {
+  await requireAdmin();
+  const id = z.coerce.number().int().positive().parse(formData.get("id"));
+  const [existing] = await db
+    .select({ id: galleryItems.id, tipe: galleryItems.tipe })
+    .from(galleryItems)
+    .where(eq(galleryItems.id, id))
+    .limit(1);
+  if (!existing || existing.tipe !== "foto") {
+    throw new Error("Foto galeri tidak ditemukan");
+  }
+  const image = await uploadCloudinaryImage(
+    getRequiredImage(formData, "file"),
+    "citumang/gallery",
+  );
+  await db
+    .update(galleryItems)
+    .set({
+      cloudinaryPublicId: image.publicId,
+      cloudinaryUrl: image.url,
+      localUrl: null,
+      updatedAt: new Date(),
+    })
+    .where(eq(galleryItems.id, id));
+  revalidatePath("/admin/gallery");
+  revalidateHome();
 }
 
 export async function deleteGalleryItem(formData: FormData) {
@@ -226,14 +293,9 @@ export async function deleteGalleryItem(formData: FormData) {
     .limit(1);
 
   if (item) {
-    // Hapus dari MinIO jika ada object key
-    if (item.objectKey) {
-      await deleteObject(item.objectKey);
-    }
-
     // Hapus dari Cloudinary (backward-compat)
     if (item.cloudinaryPublicId) {
-      await cloudinary.v2.uploader.destroy(item.cloudinaryPublicId ?? "").catch(() => undefined);
+      await deleteCloudinaryImage(item.cloudinaryPublicId);
     }
 
     // Hapus file lokal jika ada
@@ -247,19 +309,39 @@ export async function deleteGalleryItem(formData: FormData) {
 
   revalidatePath("/admin/gallery");
   revalidatePath("/admin/dashboard");
+  revalidateHome();
 }
 
-export async function updateReservationStatus(formData: FormData) {
+export async function updateHomeAsset(formData: FormData) {
   await requireAdmin();
-  const status = z.enum(["menunggu", "dikonfirmasi", "dibatalkan", "selesai"]).parse(
-    formData.get("status"),
+  const key = z
+    .string()
+    .refine(isHomeAssetKey, "Jenis aset beranda tidak valid")
+    .parse(formData.get("key"));
+  const image = await uploadCloudinaryImage(
+    getRequiredImage(formData, "file"),
+    "citumang/home",
   );
+
   await db
-    .update(reservations)
-    .set({ status, updatedAt: new Date() })
-    .where(eq(reservations.id, Number(formData.get("id"))));
-  revalidatePath("/admin/reservations");
-  revalidatePath("/admin/dashboard");
+    .insert(homeAssets)
+    .values({
+      key,
+      cloudinaryPublicId: image.publicId,
+      cloudinaryUrl: image.url,
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: homeAssets.key,
+      set: {
+        cloudinaryPublicId: image.publicId,
+        cloudinaryUrl: image.url,
+        updatedAt: new Date(),
+      },
+    });
+
+  revalidatePath("/admin/site-assets");
+  revalidateHome();
 }
 
 // ─── FAQ ───────────────────────────────────────────────────────────────────
@@ -321,7 +403,9 @@ export async function deleteArtikelKategori(formData: FormData) {
 export async function createAdminUser(formData: FormData) {
   await requireAdmin();
   const name = z.string().trim().min(2).parse(formData.get("name"));
-  const email = z.string().trim().email().parse(formData.get("email"));
+  const email = publicAdminEmailSchema
+    .parse(formData.get("email"))
+    .toLowerCase();
   const password = z
     .string()
     .min(8, "Password minimal 8 karakter")

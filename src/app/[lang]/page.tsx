@@ -8,6 +8,7 @@ import {
   getPublicGallery,
   getPublicArticles,
   getPublicFaq,
+  getPublicHomeAssets,
 } from "@/lib/queries";
 
 export async function generateMetadata({
@@ -38,11 +39,12 @@ export default async function Home({
 
   // Fetch semua data dari DB secara paralel
   await connection();
-  const [dbPackages, dbGallery, dbArticles, dbFaq] = await Promise.all([
-    getPublicPackages(),
-    getPublicGallery(),
-    getPublicArticles(6),
+  const [dbPackages, dbGallery, dbArticles, dbFaq, homeAssets] = await Promise.all([
+    getPublicPackages(3),
+    getPublicGallery(3),
+    getPublicArticles(3),
     getPublicFaq(),
+    getPublicHomeAssets(),
   ]);
 
   return (
@@ -52,6 +54,7 @@ export default async function Home({
       dbGallery={dbGallery}
       dbArticles={dbArticles}
       dbFaq={dbFaq}
+      homeAssets={homeAssets}
     />
   );
 }

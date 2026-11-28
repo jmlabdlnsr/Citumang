@@ -1,8 +1,8 @@
-import { count, desc, eq } from "drizzle-orm";
+import { count } from "drizzle-orm";
 import Link from "next/link";
 import { connection } from "next/server";
 import { db } from "@/db";
-import { articles, galleryItems, packages, reservations } from "@/db/schema";
+import { articles, faq, galleryItems, homeAssets, packages } from "@/db/schema";
 
 export default async function DashboardPage() {
   await connection();
@@ -10,26 +10,22 @@ export default async function DashboardPage() {
     [{ value: packageCount }],
     [{ value: galleryCount }],
     [{ value: articleCount }],
-    [{ value: reservationCount }],
-    recentReservations,
+    [{ value: faqCount }],
+    [{ value: assetCount }],
   ] = await Promise.all([
     db.select({ value: count() }).from(packages),
     db.select({ value: count() }).from(galleryItems),
     db.select({ value: count() }).from(articles),
-    db.select({ value: count() }).from(reservations),
-    db
-      .select()
-      .from(reservations)
-      .where(eq(reservations.status, "menunggu"))
-      .orderBy(desc(reservations.createdAt))
-      .limit(5),
+    db.select({ value: count() }).from(faq),
+    db.select({ value: count() }).from(homeAssets),
   ]);
 
   const cards = [
     { label: "Paket wisata", value: packageCount, href: "/admin/packages", tone: "bg-[#fff2e8] text-[#b65b2d]" },
     { label: "Galeri", value: galleryCount, href: "/admin/gallery", tone: "bg-[#e8f1ec] text-[#356957]" },
     { label: "Artikel", value: articleCount, href: "/admin/articles", tone: "bg-[#edf0f8] text-[#4d5f82]" },
-    { label: "Reservasi baru", value: reservationCount, href: "/admin/reservations", tone: "bg-[#f7eee0] text-[#86612f]" },
+    { label: "FAQ", value: faqCount, href: "/admin/faq", tone: "bg-[#f7eee0] text-[#86612f]" },
+    { label: "Aset beranda", value: assetCount, href: "/admin/site-assets", tone: "bg-[#e8f1ec] text-[#356957]" },
   ];
 
   return (
@@ -48,7 +44,7 @@ export default async function DashboardPage() {
         </Link>
       </header>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {cards.map((card) => (
           <Link
             key={card.label}
@@ -64,35 +60,6 @@ export default async function DashboardPage() {
         ))}
       </section>
 
-      <section className="mt-6 overflow-hidden rounded-2xl border border-[#e2e6df] bg-white">
-        <div className="flex items-center justify-between border-b border-[#edf0ea] px-5 py-4">
-          <h2 className="text-[16px] font-extrabold">Reservasi terbaru</h2>
-          <Link href="/admin/reservations" className="text-xs font-bold text-[#d87842]">
-            Lihat semua
-          </Link>
-        </div>
-        {recentReservations.length ? (
-          <div className="divide-y divide-[#edf0ea]">
-            {recentReservations.map((item) => (
-              <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                <div>
-                  <p className="text-sm font-bold">{item.guestName}</p>
-                  <p className="text-xs text-[#68736d]">
-                    {item.guestCount} orang · {item.visitDate.toLocaleDateString("id-ID")}
-                  </p>
-                </div>
-                <span className="rounded-full bg-[#fff2e8] px-3 py-1.5 text-[10px] font-bold text-[#b65b2d]">
-                  Baru
-                </span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="px-5 py-10 text-center text-sm text-[#68736d]">
-            Belum ada reservasi baru.
-          </p>
-        )}
-      </section>
     </div>
   );
 }

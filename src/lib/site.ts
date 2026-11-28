@@ -1,9 +1,8 @@
-// Replace demo details here. WhatsApp uses international digits without + or spaces.
+// WhatsApp number uses international digits without a leading + or spaces.
 export const site = {
   name: "Citumang",
-  whatsappNumber: "6282129927664",
-  phoneDisplay: "082129927664",
-  email: "halo@citumang.example",
+  whatsappNumber: "6283116649820",
+  phoneDisplay: "083116649820",
   location: {
     id: "Parigi, Pangandaran, Jawa Barat",
     en: "Parigi, Pangandaran, West Java",

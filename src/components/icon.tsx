@@ -101,14 +101,16 @@ export function Icon({
 export function Brand({
   inverted = false,
   homeLabel,
+  homeHref = "#beranda",
 }: {
   inverted?: boolean;
   homeLabel: string;
+  homeHref?: string;
 }) {
   return (
     <a
       className={`group inline-flex shrink-0 items-center gap-2.5 text-2xl font-extrabold tracking-tight transition-colors max-[700px]:gap-2 max-[700px]:text-xl ${inverted ? "text-white" : "text-[var(--foreground)]"}`}
-      href="#beranda"
+      href={homeHref}
       aria-label={homeLabel}
     >
       <svg

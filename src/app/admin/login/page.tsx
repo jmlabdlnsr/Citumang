@@ -56,7 +56,7 @@ export default async function AdminLogin({
               required
               autoComplete="email"
               className="h-12 w-full rounded-xl border border-[#dfe4dd] px-4 outline-none transition focus:border-[#d87842] focus:ring-3 focus:ring-[#d87842]/15"
-              placeholder="admin@citumang.com"
+              placeholder="nama@gmail.com"
             />
           </div>
           <div>

@@ -14,23 +14,37 @@ import {
   artikelKategori,
   faq,
   galleryItems,
+  homeAssets,
   packages,
   prices,
 } from "@/db/schema";
-import { buildPublicUrl } from "@/lib/storage";
+import { isHomeAssetKey, type HomeAssetKey } from "@/lib/home-assets";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-/** Bangun URL gambar dari objectKey atau localUrl/cloudinaryUrl (fallback). */
+/** Resolve image URL from Cloudinary or a remaining local fallback. */
 function resolveImageUrl(
-  objectKey: string | null | undefined,
   localUrl: string | null | undefined,
   cloudinaryUrl?: string | null | undefined,
 ): string | null {
-  if (objectKey) return buildPublicUrl(objectKey);
-  if (localUrl) return localUrl;
   if (cloudinaryUrl) return cloudinaryUrl;
+  if (localUrl) return localUrl;
   return null;
+}
+
+export type PublicHomeAssets = Partial<Record<HomeAssetKey, string>>;
+
+export async function getPublicHomeAssets(): Promise<PublicHomeAssets> {
+  const rows = await db
+    .select({ key: homeAssets.key, cloudinaryUrl: homeAssets.cloudinaryUrl })
+    .from(homeAssets);
+  const result: PublicHomeAssets = {};
+
+  for (const row of rows) {
+    if (isHomeAssetKey(row.key)) result[row.key] = row.cloudinaryUrl;
+  }
+
+  return result;
 }
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -96,12 +110,13 @@ export type PublicFaq = {
  * Ambil semua paket aktif beserta harganya, diurutkan berdasarkan sortOrder.
  * Dipakai di section #paket-wisata beranda.
  */
-export async function getPublicPackages(): Promise<PublicPackage[]> {
+export async function getPublicPackages(limit?: number): Promise<PublicPackage[]> {
   const pkgs = await db
     .select()
     .from(packages)
     .where(eq(packages.active, true))
-    .orderBy(asc(packages.sortOrder), asc(packages.id));
+    .orderBy(asc(packages.sortOrder), asc(packages.id))
+    .limit(limit ?? 1000);
 
   if (pkgs.length === 0) return [];
 
@@ -128,7 +143,7 @@ export async function getPublicPackages(): Promise<PublicPackage[]> {
     minPeserta: pkg.minPeserta ?? null,
     maksPeserta: pkg.maksPeserta ?? null,
     fasilitas: pkg.fasilitas ?? [],
-    coverUrl: resolveImageUrl(pkg.coverObjectKey, null),
+    coverUrl: resolveImageUrl(null, pkg.coverCloudinaryUrl),
     prices: allPrices
       .filter((pr) => pr.packageId === pkg.id)
       .map((pr) => ({
@@ -164,7 +179,7 @@ export async function getPublicGallery(limit?: number): Promise<PublicGalleryIte
     altEn: item.altEn,
     tipe: item.tipe,
     imageUrl: item.tipe === "foto"
-      ? resolveImageUrl(item.objectKey, item.localUrl, item.cloudinaryUrl)
+      ? resolveImageUrl(item.localUrl, item.cloudinaryUrl)
       : null,
     embedUrl: item.embedUrl ?? null,
   }));
@@ -189,7 +204,6 @@ export async function getPublicArticles(
       titleEn: articles.titleEn,
       excerptId: articles.excerptId,
       excerptEn: articles.excerptEn,
-      coverObjectKey: articles.coverObjectKey,
       coverCloudinaryUrl: articles.coverCloudinaryUrl,
       kategoriId: articles.kategoriId,
       namaId: artikelKategori.namaId,
@@ -216,7 +230,7 @@ export async function getPublicArticles(
     titleEn: r.titleEn,
     excerptId: r.excerptId ?? null,
     excerptEn: r.excerptEn ?? null,
-    coverUrl: resolveImageUrl(r.coverObjectKey, null, r.coverCloudinaryUrl),
+    coverUrl: resolveImageUrl(null, r.coverCloudinaryUrl),
     kategoriId: r.kategoriId ?? null,
     kategoriNamaId: r.namaId ?? null,
     kategoriNamaEn: r.namaEn ?? null,

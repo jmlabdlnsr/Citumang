@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { asc } from "drizzle-orm";
 import { connection } from "next/server";
 import { db } from "@/db";
@@ -8,7 +9,10 @@ import {
   toggleArticle,
   createArtikelKategori,
   deleteArtikelKategori,
+  updateArticleCover,
 } from "@/app/admin/actions";
+import { isCloudinaryConfigured } from "@/lib/cloudinary";
+import { isCloudinaryImageUrl } from "@/lib/home-assets";
 
 export default async function ArticlesPage() {
   await connection();
@@ -16,6 +20,7 @@ export default async function ArticlesPage() {
     db.select().from(articles).orderBy(asc(articles.createdAt)),
     db.select().from(artikelKategori).orderBy(asc(artikelKategori.namaId)),
   ]);
+  const cloudinaryReady = isCloudinaryConfigured();
 
   return (
     <div>
@@ -52,6 +57,11 @@ export default async function ArticlesPage() {
             <TextArea label="Ringkas Inggris" name="excerptEn" />
             <TextArea label="Isi Indonesia" name="contentId" />
             <TextArea label="Isi Inggris" name="contentEn" />
+            <div>
+              <label className="mb-2 block text-xs font-bold" htmlFor="cover-new">Cover Cloudinary (opsional)</label>
+              <input id="cover-new" name="cover" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" disabled={!cloudinaryReady} className="block w-full text-xs disabled:opacity-50" />
+              <p className="mt-1 text-[10px] text-[#68736d]">Maksimal 5 MB.</p>
+            </div>
             <label className="flex items-center gap-3 text-xs font-bold">
               <input type="checkbox" name="published" value="true" className="size-4 accent-[#d87842]" />
               Terbitkan sekarang
@@ -69,8 +79,15 @@ export default async function ArticlesPage() {
               {rows.map((item) => {
                 const kat = kategoriRows.find((k) => k.id === item.kategoriId);
                 return (
-                  <div key={item.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
-                    <div>
+                  <div key={item.id} className="grid gap-4 px-5 py-4 sm:grid-cols-[112px_minmax(0,1fr)]">
+                    <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#edf0ea]">
+                      {item.coverCloudinaryUrl ? (
+                        <Image src={item.coverCloudinaryUrl} alt={item.titleId} fill unoptimized={isCloudinaryImageUrl(item.coverCloudinaryUrl)} sizes="112px" className="object-cover" />
+                      ) : (
+                        <span className="absolute inset-0 grid place-items-center text-center text-[10px] text-[#68736d]">Belum ada cover</span>
+                      )}
+                    </div>
+                    <div className="min-w-0">
                       <p className="font-bold">{item.titleId}</p>
                       <p className="mt-1 text-xs text-[#68736d]">
                         {item.slug}
@@ -80,18 +97,26 @@ export default async function ArticlesPage() {
                           </span>
                         ) : null}
                       </p>
-                    </div>
-                    <div className="flex gap-2">
-                      <form action={toggleArticle}>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <form action={toggleArticle}>
+                          <input type="hidden" name="id" value={item.id} />
+                          <input type="hidden" name="published" value={item.published ? "false" : "true"} />
+                          <button className="rounded-lg border border-[#dfe4dd] px-3 py-2 text-[11px] font-bold">
+                            {item.published ? "Arsipkan" : "Terbitkan"}
+                          </button>
+                        </form>
+                        <form action={deleteArticle}>
+                          <input type="hidden" name="id" value={item.id} />
+                          <button className="rounded-lg border border-[#ead9d4] px-3 py-2 text-[11px] font-bold text-[#a54f3d]">Hapus</button>
+                        </form>
+                      </div>
+                      <form action={updateArticleCover} className="mt-4 flex flex-wrap items-end gap-3">
                         <input type="hidden" name="id" value={item.id} />
-                        <input type="hidden" name="published" value={item.published ? "false" : "true"} />
-                        <button className="rounded-lg border border-[#dfe4dd] px-3 py-2 text-[11px] font-bold">
-                          {item.published ? "Arsipkan" : "Terbitkan"}
-                        </button>
-                      </form>
-                      <form action={deleteArticle}>
-                        <input type="hidden" name="id" value={item.id} />
-                        <button className="rounded-lg border border-[#ead9d4] px-3 py-2 text-[11px] font-bold text-[#a54f3d]">Hapus</button>
+                        <div className="min-w-0 flex-1">
+                          <label className="mb-2 block text-[10px] font-bold" htmlFor={`cover-${item.id}`}>Ganti cover di Cloudinary</label>
+                          <input id={`cover-${item.id}`} name="cover" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" required disabled={!cloudinaryReady} className="block w-full text-[10px] disabled:opacity-50" />
+                        </div>
+                        <button disabled={!cloudinaryReady} className="rounded-lg bg-[#17362d] px-3 py-2 text-[10px] font-bold text-white disabled:opacity-50">Simpan cover</button>
                       </form>
                     </div>
                   </div>

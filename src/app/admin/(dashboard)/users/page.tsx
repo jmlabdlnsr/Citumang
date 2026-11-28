@@ -37,7 +37,7 @@ export default async function UsersPage() {
               label="Email"
               name="email"
               type="email"
-              placeholder="admin@example.com"
+              placeholder="nama@gmail.com"
             />
             <TextField
               label="Kata sandi"

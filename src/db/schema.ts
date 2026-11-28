@@ -64,7 +64,10 @@ export const packages = pgTable(
     maksPeserta: integer("maks_peserta"),
     // Array JSON dari string fasilitas: ["Pemandu", "Pelampung", ...]
     fasilitas: jsonb("fasilitas").$type<string[]>(),
+    // Legacy storage column retained to avoid dropping existing database data.
     coverObjectKey: varchar("cover_object_key", { length: 255 }),
+    coverCloudinaryPublicId: varchar("cover_cloudinary_public_id", { length: 255 }),
+    coverCloudinaryUrl: text("cover_cloudinary_url"),
     active: boolean("active").notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -75,6 +78,15 @@ export const packages = pgTable(
     index("packages_active_sort_idx").on(table.active, table.sortOrder),
   ],
 );
+
+// ─── home_assets ─────────────────────────────────────────────────────────────
+
+export const homeAssets = pgTable("home_assets", {
+  key: varchar("key", { length: 80 }).primaryKey(),
+  cloudinaryPublicId: varchar("cloudinary_public_id", { length: 255 }).notNull(),
+  cloudinaryUrl: text("cloudinary_url").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 // ─── prices ─────────────────────────────────────────────────────────────────
 
@@ -110,9 +122,9 @@ export const galleryItems = pgTable(
     titleEn: varchar("title_en", { length: 160 }).notNull(),
     altId: varchar("alt_id", { length: 255 }).notNull().default(""),
     altEn: varchar("alt_en", { length: 255 }).notNull().default(""),
-    // Tipe item: foto lokal/MinIO atau embed video
+    // Tipe item: foto atau embed video
     tipe: galleryTypeEnum("tipe").notNull().default("foto"),
-    // MinIO object key (path di dalam bucket), null untuk video_embed
+    // Legacy storage column retained to avoid dropping existing database data.
     objectKey: varchar("object_key", { length: 255 }),
     // URL embed video (YouTube/Vimeo), null untuk foto
     embedUrl: text("embed_url"),
@@ -147,7 +159,7 @@ export const articles = pgTable(
     excerptEn: text("excerpt_en"),
     contentId: text("content_id"),
     contentEn: text("content_en"),
-    // MinIO object key untuk cover foto artikel
+    // Legacy storage column retained to avoid dropping existing database data.
     coverObjectKey: varchar("cover_object_key", { length: 255 }),
     // Legacy Cloudinary (dipertahankan untuk backward-compat)
     coverCloudinaryPublicId: varchar("cover_cloudinary_public_id", { length: 255 }),

@@ -8,8 +8,8 @@ const nav = [
   { href: "/admin/packages", label: "Paket & Harga", icon: "◇" },
   { href: "/admin/gallery", label: "Galeri", icon: "□" },
   { href: "/admin/articles", label: "Artikel", icon: "≡" },
-  { href: "/admin/reservations", label: "Reservasi", icon: "✓" },
   { href: "/admin/faq", label: "FAQ", icon: "?" },
+  { href: "/admin/site-assets", label: "Aset Beranda", icon: "▧" },
   { href: "/admin/users", label: "Akun Admin", icon: "◎" },
 ];
 
@@ -28,7 +28,7 @@ export default async function AdminDashboardLayout({
 
   return (
     <div className="min-h-screen bg-[#f4f6f1] text-[#1d2b26] lg:grid lg:grid-cols-[248px_1fr]">
-      <aside className="border-b border-[#dde3dc] bg-[#17362d] px-4 py-4 text-white lg:min-h-screen lg:border-r lg:border-b-0 lg:px-5 lg:py-7">
+      <aside className="border-b border-[#dde3dc] bg-[#17362d] px-4 py-4 text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:self-start lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-5 lg:py-7">
         <div className="flex items-center justify-between lg:block">
           <Link href="/admin/dashboard" className="flex items-center gap-3">
             <span className="grid size-10 place-items-center rounded-xl bg-[#d87842] text-lg font-black">

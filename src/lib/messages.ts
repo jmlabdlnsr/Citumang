@@ -30,7 +30,6 @@ export const messages = {
       { label: "Paket Wisata", href: "#paket-wisata" },
       { label: "Galeri", href: "#galeri" },
       { label: "Artikel", href: "#artikel" },
-      { label: "Informasi", href: "#informasi" },
     ],
     header: { inquiry: "Tanya Paket" },
     hero: {
@@ -39,6 +38,8 @@ export const messages = {
       description:
         "Dari jernihnya aliran sungai hingga hangatnya cerita bersama warga lokal, rencanakan petualangan yang terasa dekat dengan alam.",
       action: "Jelajahi Paket Wisata",
+      showSlide: (slide: number, total: number) =>
+        `Tampilkan foto ${slide} dari ${total}`,
     },
     profile: {
       eyebrow: "Tentang Citumang",
@@ -92,7 +93,7 @@ export const messages = {
       eyebrow: "Pilih cara menikmati alam",
       title: "Paket wisata dan aktivitas",
       description:
-        "Pilihan di bawah ini adalah gambaran awal. Detail aktivitas, fasilitas, ketersediaan, dan harga perlu dikonfirmasi.",
+        "Temukan pilihan aktivitas di Citumang. Hubungi pengelola melalui WhatsApp untuk informasi fasilitas, ketersediaan, dan harga terbaru.",
       openDetails: "Lihat detail",
       inquire: "Tanya paket",
       experiences: [
@@ -181,9 +182,9 @@ export const messages = {
       eyebrow: "Informasi kunjungan",
       title: "Siapkan perjalanan Anda ke Citumang",
       description:
-        "Informasi pada halaman ini merupakan panduan awal. Untuk kondisi terkini, fasilitas, titik pertemuan, dan ketersediaan aktivitas, silakan konfirmasi kepada pengelola sebelum berangkat.",
+        "Temukan lokasi dan panduan kunjungan ke Citumang. Hubungi pengelola melalui WhatsApp untuk memastikan kondisi terkini, fasilitas, titik pertemuan, dan ketersediaan aktivitas.",
       map: "Buka lokasi di peta",
-      contact: "Kontak pengelola (contoh)",
+      contact: "Hubungi pengelola",
       faq: [
         {
           question: "Di mana lokasi Citumang?",
@@ -196,9 +197,9 @@ export const messages = {
             "Bawa pakaian ganti, handuk, alas kaki yang tidak licin, air minum, dan kantong kedap air untuk barang pribadi. Tanyakan kepada pengelola perlengkapan dan fasilitas yang termasuk dalam pilihan aktivitas Anda.",
         },
         {
-          question: "Bagaimana cara melakukan reservasi?",
+          question: "Bagaimana cara menghubungi pengelola?",
           answer:
-            "Klik tombol Tanya Paket, isi rencana kunjungan, lalu siapkan pesan untuk pengelola. Saat ini kontak masih berupa contoh; pesan hanya ditampilkan sebagai pratinjau dan tidak dikirim.",
+            "Klik tombol WhatsApp untuk bertanya langsung kepada pengelola tentang paket, fasilitas, dan ketersediaan.",
         },
       ],
     },
@@ -211,43 +212,10 @@ export const messages = {
     },
     footer: {
       description:
-        "Informasi awal untuk mengenal alam, aktivitas, dan cerita lokal di Citumang, Pangandaran.",
+        "Jelajahi keindahan alam, aktivitas, dan cerita lokal di Citumang, Pangandaran.",
       explore: "Jelajahi",
-      contact: "Kontak contoh",
-      copyright:
-        "Copyright 2026 Citumang. Konten dan informasi masih berupa contoh awal.",
-    },
-    reservation: {
-      title: "Tanyakan rencana kunjungan",
-      intro:
-        "Petualangan Anda dimulai dari sebuah rencana. Ceritakan kapan dan bersama siapa Anda ingin berkunjung.",
-      demoNotice: "Mode demo - Kontak pengelola belum diatur.",
-      messageReady: "Pesan Anda sudah siap",
-      messageToWhatsApp:
-        "Anda dapat melanjutkan percakapan dengan pengelola di WhatsApp. Reservasi belum dikonfirmasi.",
-      previewOnly:
-        "Ini hanya pratinjau. Belum ada pesan yang dikirim atau reservasi yang dibuat.",
-      copy: "Salin pesan",
-      copySuccess: "Pesan berhasil disalin.",
-      copyFailure:
-        "Pesan belum dapat disalin otomatis. Silakan pilih dan salin teks di atas.",
-      editPlan: "Ubah rencana",
-      name: "Nama Anda",
-      namePlaceholder: "Nama lengkap",
-      date: "Tanggal kunjungan",
-      people: "Jumlah peserta",
-      nameRequired: "Masukkan nama Anda.",
-      dateInvalid: "Pilih tanggal hari ini atau setelahnya.",
-      peopleInvalid: "Masukkan jumlah peserta antara 1-200 orang.",
-      submit: "Siapkan pesan WhatsApp",
-      submitting: "Mengirim...",
-      apiError: "Gagal mengirim reservasi. Silakan coba lagi.",
-      kodeLabel: "Kode reservasi Anda:",
-      success: "Reservasi berhasil disimpan! Gunakan kode ini untuk konfirmasi.",
-      disclaimer:
-        "Tidak ada pembayaran pada tahap ini. Harga dan ketersediaan dikonfirmasi langsung dengan pengelola.",
-      message: (name: string, people: string, date: string) =>
-        `Halo Citumang! Saya ${name}, ingin menanyakan ketersediaan wisata untuk ${people} orang pada ${date}. Mohon informasi paket, fasilitas, dan harganya. Terima kasih!`,
+      contact: "Kontak",
+      copyright: "© Citumang",
     },
     dialogs: {
       activityDetails:
@@ -257,8 +225,8 @@ export const messages = {
     },
     whatsapp: {
       message: "Halo, saya ingin menanyakan informasi wisata Citumang.",
-      ariaLabel: "Siapkan pesan WhatsApp",
-      title: "Siapkan pesan WhatsApp",
+      ariaLabel: "Hubungi pengelola lewat WhatsApp",
+      title: "Hubungi pengelola lewat WhatsApp",
     },
   },
   en: {
@@ -285,7 +253,6 @@ export const messages = {
       { label: "Tour Packages", href: "#paket-wisata" },
       { label: "Gallery", href: "#galeri" },
       { label: "Articles", href: "#artikel" },
-      { label: "Visitor Info", href: "#informasi" },
     ],
     header: { inquiry: "Ask about packages" },
     hero: {
@@ -294,6 +261,8 @@ export const messages = {
       description:
         "From the clear river to warm stories shared by local people, plan an adventure that brings you closer to nature.",
       action: "Explore Tour Packages",
+      showSlide: (slide: number, total: number) =>
+        `Show photo ${slide} of ${total}`,
     },
     profile: {
       eyebrow: "About Citumang",
@@ -347,7 +316,7 @@ export const messages = {
       eyebrow: "Choose your way to enjoy nature",
       title: "Tour packages and activities",
       description:
-        "These options are an initial overview. Please confirm activity details, facilities, availability, and prices with the local operator.",
+        "Explore activities in Citumang. Contact the local operator on WhatsApp for the latest information about facilities, availability, and prices.",
       openDetails: "View details",
       inquire: "Ask about this package",
       experiences: [
@@ -436,9 +405,9 @@ export const messages = {
       eyebrow: "Visitor information",
       title: "Plan your visit to Citumang",
       description:
-        "This page is an initial guide. Please confirm current conditions, facilities, meeting points, and activity availability with the local operator before setting out.",
+        "Find the location and visitor information for Citumang. Contact the local operator on WhatsApp to confirm current conditions, facilities, meeting points, and activity availability.",
       map: "Open map",
-      contact: "Operator contact (example)",
+      contact: "Contact the local operator",
       faq: [
         {
           question: "Where is Citumang?",
@@ -451,9 +420,9 @@ export const messages = {
             "Bring a change of clothes, a towel, non-slip footwear, drinking water, and a waterproof bag for personal items. Ask the local operator which equipment and facilities are included with your chosen activity.",
         },
         {
-          question: "How do I make a reservation?",
+          question: "How can I contact the operator?",
           answer:
-            "Select Ask about packages, enter your visit details, and prepare a message for the local operator. Contact details are currently examples; messages are only shown as a preview and are not sent.",
+            "Select a WhatsApp button to ask the local operator directly about packages, facilities, and availability.",
         },
       ],
     },
@@ -466,43 +435,10 @@ export const messages = {
     },
     footer: {
       description:
-        "An introduction to the nature, activities, and local stories of Citumang, Pangandaran.",
+        "Explore the natural beauty, activities, and local stories of Citumang, Pangandaran.",
       explore: "Explore",
-      contact: "Contact (example)",
-      copyright:
-        "Copyright 2026 Citumang. Content and information are initial examples.",
-    },
-    reservation: {
-      title: "Plan your visit",
-      intro:
-        "Every adventure starts with a plan. Tell us when you would like to visit and who will be joining you.",
-      demoNotice: "Demo mode - Operator contact has not been set up.",
-      messageReady: "Your message is ready",
-      messageToWhatsApp:
-        "You can continue the conversation with the local operator on WhatsApp. Your visit is not confirmed.",
-      previewOnly:
-        "This is only a preview. No message has been sent and no reservation has been made.",
-      copy: "Copy message",
-      copySuccess: "Message copied.",
-      copyFailure:
-        "The message could not be copied automatically. Please select and copy the text above.",
-      editPlan: "Edit your plan",
-      name: "Your name",
-      namePlaceholder: "Full name",
-      date: "Visit date",
-      people: "Number of visitors",
-      nameRequired: "Enter your name.",
-      dateInvalid: "Choose today or a future date.",
-      peopleInvalid: "Enter between 1 and 200 visitors.",
-      submit: "Prepare WhatsApp message",
-      submitting: "Sending...",
-      apiError: "Failed to submit reservation. Please try again.",
-      kodeLabel: "Your reservation code:",
-      success: "Reservation saved! Use this code for confirmation.",
-      disclaimer:
-        "No payment is taken at this stage. Confirm prices and availability directly with the local operator.",
-      message: (name: string, people: string, date: string) =>
-        `Hello Citumang! My name is ${name}, and I would like to ask about availability for ${people} people on ${date}. Please share information about packages, facilities, and prices. Thank you!`,
+      contact: "Contact",
+      copyright: "© Citumang",
     },
     dialogs: {
       activityDetails:
@@ -512,8 +448,8 @@ export const messages = {
     },
     whatsapp: {
       message: "Hello, I would like to ask about visiting Citumang.",
-      ariaLabel: "Prepare a WhatsApp message",
-      title: "Prepare a WhatsApp message",
+      ariaLabel: "Contact the operator on WhatsApp",
+      title: "Contact the operator on WhatsApp",
     },
   },
 } as const;

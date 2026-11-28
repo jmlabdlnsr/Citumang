@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { asc } from "drizzle-orm";
 import { connection } from "next/server";
 import { db } from "@/db";
@@ -7,7 +8,10 @@ import {
   createPrice,
   deletePackage,
   deletePrice,
+  updatePackageCover,
 } from "@/app/admin/actions";
+import { isCloudinaryConfigured } from "@/lib/cloudinary";
+import { isCloudinaryImageUrl } from "@/lib/home-assets";
 
 export default async function PackagesPage() {
   await connection();
@@ -15,12 +19,19 @@ export default async function PackagesPage() {
     db.select().from(packages).orderBy(asc(packages.sortOrder), asc(packages.id)),
     db.select().from(prices).orderBy(asc(prices.sortOrder), asc(prices.id)),
   ]);
+  const cloudinaryReady = isCloudinaryConfigured();
 
   return (
     <div>
       <header className="mb-8">
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#d87842]">Konten wisata</p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-[-1.2px]">Paket & Harga</h1>
+        {!cloudinaryReady && (
+          <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800">
+            Cloudinary belum dikonfigurasi. Isi kredensial Cloudinary di .env.local
+            untuk mengunggah cover paket.
+          </p>
+        )}
       </header>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
@@ -31,17 +42,36 @@ export default async function PackagesPage() {
           {packageRows.length ? (
             <div className="divide-y divide-[#edf0ea]">
               {packageRows.map((item) => (
-                <div key={item.id} className="flex items-start justify-between gap-4 px-5 py-4">
-                  <div>
-                    <p className="font-bold">{item.nameId}</p>
-                    <p className="text-xs text-[#68736d]">{item.nameEn} · {item.duration || "Durasi belum diatur"}</p>
+                <div key={item.id} className="grid gap-4 px-5 py-4 sm:grid-cols-[112px_minmax(0,1fr)]">
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#edf0ea]">
+                    {item.coverCloudinaryUrl ? (
+                      <Image src={item.coverCloudinaryUrl} alt={item.nameId} fill unoptimized={isCloudinaryImageUrl(item.coverCloudinaryUrl)} sizes="112px" className="object-cover" />
+                    ) : (
+                      <span className="absolute inset-0 grid place-items-center text-[10px] text-[#68736d]">Belum ada cover</span>
+                    )}
                   </div>
-                  <form action={deletePackage}>
-                    <input type="hidden" name="id" value={item.id} />
-                    <button className="rounded-lg border border-[#ead9d4] px-3 py-2 text-[11px] font-bold text-[#a54f3d]">
-                      Hapus
-                    </button>
-                  </form>
+                  <div className="min-w-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-bold">{item.nameId}</p>
+                        <p className="text-xs text-[#68736d]">{item.nameEn} · {item.duration || "Durasi belum diatur"}</p>
+                      </div>
+                      <form action={deletePackage}>
+                        <input type="hidden" name="id" value={item.id} />
+                        <button className="rounded-lg border border-[#ead9d4] px-3 py-2 text-[11px] font-bold text-[#a54f3d]">
+                          Hapus
+                        </button>
+                      </form>
+                    </div>
+                    <form action={updatePackageCover} className="mt-4 flex flex-wrap items-end gap-3">
+                      <input type="hidden" name="id" value={item.id} />
+                      <div className="min-w-0 flex-1">
+                        <label className="mb-2 block text-[10px] font-bold" htmlFor={`cover-${item.id}`}>Ganti cover di Cloudinary</label>
+                        <input id={`cover-${item.id}`} name="cover" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" required disabled={!cloudinaryReady} className="block w-full text-[10px] disabled:opacity-50" />
+                      </div>
+                      <button disabled={!cloudinaryReady} className="rounded-lg bg-[#17362d] px-3 py-2 text-[10px] font-bold text-white disabled:opacity-50">Simpan cover</button>
+                    </form>
+                  </div>
                 </div>
               ))}
             </div>
@@ -58,6 +88,7 @@ export default async function PackagesPage() {
               <Field label="Nama Indonesia" name="nameId" />
               <Field label="Nama Inggris" name="nameEn" />
               <Field label="Durasi" name="duration" placeholder="3 jam" />
+              <ImageField />
               <TextArea label="Deskripsi Indonesia" name="descriptionId" />
               <TextArea label="Deskripsi Inggris" name="descriptionEn" />
               <Submit label="Tambah paket" />
@@ -138,6 +169,16 @@ function TextArea({ label, name }: { label: string; name: string }) {
     <div>
       <label className="mb-2 block text-xs font-bold" htmlFor={name}>{label}</label>
       <textarea id={name} name={name} rows={3} className="w-full rounded-xl border border-[#dfe4dd] px-3 py-2 text-sm outline-none focus:border-[#d87842]" />
+    </div>
+  );
+}
+
+function ImageField() {
+  return (
+    <div>
+      <label className="mb-2 block text-xs font-bold" htmlFor="cover-new">Cover Cloudinary (opsional)</label>
+      <input id="cover-new" name="cover" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" disabled={!isCloudinaryConfigured()} className="block w-full text-xs disabled:opacity-50" />
+      <p className="mt-1 text-[10px] text-[#68736d]">Maksimal 5 MB.</p>
     </div>
   );
 }

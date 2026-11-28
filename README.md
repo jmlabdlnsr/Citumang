@@ -58,6 +58,47 @@ Kredensial lokal:
 Data PostgreSQL disimpan pada Docker volume `citumang-postgres-data` sehingga
 tetap tersedia saat container di-restart atau dibuat ulang.
 
+## Produksi di Proxmox (3 CT)
+
+`compose.production.yaml` hanya menjalankan aplikasi web. PostgreSQL tetap
+berjalan di DB CT, sedangkan Proxy CT meneruskan domain dan HTTPS ke port `3000`
+di Web CT. Jangan gunakan `compose.yaml` lokal untuk deployment ini karena file
+tersebut menjalankan PostgreSQL baru.
+
+Di Web CT, clone repository lalu siapkan environment production:
+
+```bash
+cp .env.example .env.production
+```
+
+Edit `.env.production`:
+
+- Arahkan `DATABASE_URL` ke IP privat DB CT, misalnya
+  `postgresql://<user>:<password>@<IP-DB-CT>:5432/<database>`. URL-encode
+  karakter khusus pada password.
+- Buat `ADMIN_SESSION_SECRET` acak dan panjang.
+- Isi kredensial Cloudinary serta email dan password admin seed yang kuat.
+
+Jangan commit `.env.production`. Pastikan PostgreSQL mengizinkan koneksi hanya
+dari Web CT dan firewall hanya mengizinkan Proxy CT mengakses port aplikasi
+`3000`.
+
+Backup database sebelum menjalankan `db:push`. Jalankan perintah schema saat
+pertama kali deploy atau setelah perubahan schema; jalankan seed admin sekali
+saja karena seed dapat memperbarui password akun yang cocok:
+
+```bash
+docker compose -f compose.production.yaml run --rm schema
+docker compose -f compose.production.yaml run --rm schema npx tsx scripts/seed-admin.ts
+docker compose -f compose.production.yaml up -d --build app
+docker compose -f compose.production.yaml ps
+curl -f http://127.0.0.1:3000/api/health
+```
+
+Atur upstream Proxy CT ke `http://<IP-Web-CT>:3000`. Jika proxy membatasi ukuran
+request, izinkan setidaknya 6 MB agar unggahan foto admin berhasil. File
+`.env.production` dikecualikan dari image Docker.
+
 ## Database Schema
 
 Drizzle ORM digunakan untuk schema dan migration PostgreSQL.
@@ -68,8 +109,9 @@ npm.cmd run db:push
 npm.cmd run db:studio
 ```
 
-Tabel awal mencakup pengguna admin, paket wisata, harga, galeri aset
-Cloudinary, artikel bilingual, dan reservasi.
+Tabel aplikasi mencakup pengguna admin, paket wisata, harga, galeri aset
+Cloudinary, artikel bilingual, FAQ, dan aset beranda. Tabel reservasi lama
+dipertahankan di database, tetapi tidak lagi digunakan aplikasi.
 
 ## Login Admin Lokal
 
@@ -83,52 +125,63 @@ npm.cmd run dev
 
 Buka `http://localhost:3000/admin/login`.
 
-Default seed hanya untuk pengembangan:
-
-- Email: `admin@citumang.local`
-- Password: `citumang123`
-
-Ganti `ADMIN_SEED_*` pada `.env.local` sebelum menjalankan seed. Isi tiga
+Sebelum menjalankan seed, isi `ADMIN_SEED_EMAIL` dengan alamat email yang Anda
+miliki (Gmail atau domain email publik) dan atur `ADMIN_SEED_PASSWORD` pada
+`.env.local`. Jika database masih memakai akun lama `admin@citumang.local`,
+seed akan mengganti emailnya tanpa mengubah kata sandi yang sudah ada. Isi tiga
 nilai Cloudinary pada `.env.local` sebelum mengunggah foto.
+
+## Aset beranda dan Cloudinary
+
+Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, dan
+`CLOUDINARY_API_SECRET` di `.env.local`, lalu restart server. Dari dashboard
+admin, buka **Aset Beranda** untuk mengunggah tiga foto slideshow hero, foto
+profil, dan foto destinasi. Gambar paket, galeri, dan cover artikel juga dapat
+diunggah atau diganti dari halaman admin masing-masing. File gambar maksimal
+5 MB.
+
+Jika ada perubahan schema database, jalankan `npm run db:push`. Foto bawaan
+lokal tetap menjadi fallback untuk slot beranda yang belum diganti.
 
 ## Isi Beranda
 
 - Profil usaha dan jasa Citumang.
 - Paket wisata dengan dialog penjelasan.
 - Galeri foto, artikel, dan informasi kunjungan.
-- Navbar dengan navigasi antarbagian dan menu mobile, hero foto penuh dengan
-  pesan dan satu CTA utama, tombol WhatsApp melayang, serta footer.
+- Navbar dengan navigasi antarbagian dan menu mobile, hero slideshow tiga foto
+  dengan pesan dan CTA utama, tombol WhatsApp melayang, serta footer.
 
-Semua bagian masih berada di satu halaman. Ini adalah acuan visual awal:
-konten dan terjemahan tersimpan statis di `src/lib/messages.ts`, sedangkan
-kontak situs berada di `src/lib/site.ts`. Belum ada panel admin, CMS, atau
-backend untuk mengelolanya.
+Beranda menggabungkan teks bawaan dan konten dari PostgreSQL. Paket, galeri,
+artikel, FAQ, serta aset gambar dapat dikelola dari dashboard admin.
+Beranda menampilkan ringkasan maksimal tiga paket, foto galeri, dan artikel.
+Daftar lengkap tersedia di `/[lang]/paket-wisata`, `/[lang]/galeri`, dan
+`/[lang]/artikel` (contoh: `/id/paket-wisata`).
 
 ## Bahasa
 
 Beranda tersedia di `/id` dan `/en`, dengan Bahasa Indonesia sebagai bahasa
 default pada `/`. Pemilih bahasa di navbar mempertahankan bagian halaman yang
-sedang dibuka. Teks, metadata, konten artikel, informasi kunjungan, serta
-formulir reservasi tersedia dalam kedua bahasa.
+sedang dibuka. Teks, metadata, konten artikel, dan informasi kunjungan tersedia
+dalam kedua bahasa. Paket wisata, galeri, dan artikel memiliki halaman daftar
+khusus.
 
-## Konten dummy dan WhatsApp
+## WhatsApp dan kontak
 
-Foto dan kontak masih dummy sesuai permintaan. Tidak ada backend reservasi,
-pembayaran, atau pengiriman pesan otomatis. Formulir menyusun pratinjau pesan;
-pengunjung dapat menyalinnya. Tidak ada data formulir yang disimpan ke server.
+Tidak ada formulir atau pengelolaan reservasi di situs. Tombol tanya paket,
+kontak, dan ajakan bertindak membuka WhatsApp secara langsung; pesan tidak
+dikirim atau disimpan oleh server situs.
 
-Untuk mengaktifkan WhatsApp:
+Pastikan nomor WhatsApp dan alamat lokasi di `src/lib/site.ts` sesuai informasi
+resmi:
 
 1. Buka `src/lib/site.ts`.
-2. Isi `site.whatsappNumber` dengan nomor resmi format internasional, hanya angka,
-   diawali kode negara (62 untuk Indonesia).
-3. Ganti `phoneDisplay`, `email`, dan lokasi dalam kedua bahasa dengan data
-   pengelola yang benar.
-4. Perbarui label kontak dummy di footer dan jawaban FAQ.
-5. Bangun ulang proyek. Pratinjau pesan akan menampilkan tautan WhatsApp.
+2. Isi `site.whatsappNumber` dengan nomor resmi format internasional, hanya
+   angka dan diawali kode negara (62 untuk Indonesia).
+3. Sesuaikan `phoneDisplay` dan lokasi dalam kedua bahasa.
+4. Restart server agar perubahan konfigurasi dimuat.
 
-Ganti foto di `public/images/` dan deskripsi foto pada `src/lib/messages.ts`.
-Foto dummy harus diganti dengan foto berizin sebelum publikasi.
+Unggah aset foto melalui dashboard **Aset Beranda**, Galeri, Paket & Harga, dan
+Artikel. Foto bawaan lokal hanya digunakan sebagai fallback sampai diganti.
 
 ## Struktur
 
