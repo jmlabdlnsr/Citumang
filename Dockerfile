@@ -11,7 +11,8 @@ RUN npm ci
 FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+# The real DATABASE_URL is injected by Compose at runtime, not during image builds.
+RUN DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build npm run build
 
 FROM base AS runner
 ENV NODE_ENV=production
