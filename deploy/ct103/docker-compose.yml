@@ -1,0 +1,52 @@
+# Stack Portainer untuk CT 103 (proxy-node, 10.10.10.13) — §5.2 Dokumen Rancangan.
+#
+# cloudflared TIDAK ada di sini — tetap berjalan native via systemd, tidak
+# diubah (§5.2 menjelaskan kenapa pengecualian ini sah).
+#
+# Catatan QA (Ghea): Grafana sebelumnya berjalan tanpa volume persisten dan
+# sudah dihapus (temuan 7, §3.4). Ini mulai dari nol dengan named volume,
+# supaya dashboard tidak hilang lagi setiap container dibuat ulang.
+
+services:
+  grafana:
+    image: grafana/grafana:11.3.1
+    container_name: citumang-grafana
+    restart: unless-stopped
+    ports:
+      - "10.10.10.13:3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?wajib diisi lewat env Portainer}
+    volumes:
+      - citumang-grafana-data:/var/lib/grafana
+    mem_limit: 280m
+
+  portainer_agent:
+    image: portainer/agent:2.21.4
+    container_name: portainer_agent
+    restart: unless-stopped
+    ports:
+      - "10.10.10.13:9001:9001"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/lib/docker/volumes:/var/lib/docker/volumes
+    mem_limit: 48m
+
+  node_exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: citumang-node-exporter
+    restart: unless-stopped
+    pid: host
+    network_mode: host
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.sysfs=/host/sys"
+      - "--path.rootfs=/rootfs"
+      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
+    mem_limit: 32m
+
+volumes:
+  citumang-grafana-data:

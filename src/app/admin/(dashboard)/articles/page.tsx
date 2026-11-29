@@ -12,7 +12,7 @@ import {
   updateArticleCover,
 } from "@/app/admin/actions";
 import { isCloudinaryConfigured } from "@/lib/cloudinary";
-import { isCloudinaryImageUrl } from "@/lib/home-assets";
+import { isUnoptimizedImageUrl, resolveMediaUrl } from "@/lib/home-assets";
 
 export default async function ArticlesPage() {
   await connection();
@@ -81,8 +81,8 @@ export default async function ArticlesPage() {
                 return (
                   <div key={item.id} className="grid gap-4 px-5 py-4 sm:grid-cols-[112px_minmax(0,1fr)]">
                     <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#edf0ea]">
-                      {item.coverCloudinaryUrl ? (
-                        <Image src={item.coverCloudinaryUrl} alt={item.titleId} fill unoptimized={isCloudinaryImageUrl(item.coverCloudinaryUrl)} sizes="112px" className="object-cover" />
+                      {resolveMediaUrl(item.coverObjectKey, item.coverCloudinaryUrl) ? (
+                        <Image src={resolveMediaUrl(item.coverObjectKey, item.coverCloudinaryUrl)!} alt={item.titleId} fill unoptimized={isUnoptimizedImageUrl(resolveMediaUrl(item.coverObjectKey, item.coverCloudinaryUrl))} sizes="112px" className="object-cover" />
                       ) : (
                         <span className="absolute inset-0 grid place-items-center text-center text-[10px] text-[#68736d]">Belum ada cover</span>
                       )}

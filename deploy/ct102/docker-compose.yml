@@ -1,0 +1,83 @@
+# Stack Portainer untuk CT 102 (db-node, 10.10.10.12) — §5.2 Dokumen Rancangan.
+#
+# Beda dari compose.yaml di root repo (itu untuk dev lokal, password lemah,
+# port terbuka ke semua interface). Stack ini untuk PRODUKSI:
+#   - password WAJIB diganti lewat environment variable Portainer, bukan
+#     nilai contoh di bawah
+#   - port database/MinIO hanya di-bind ke IP internal 10.10.10.12, bukan
+#     0.0.0.0 — supaya tidak ikut terekspos lewat NAT ke jaringan 192.168.100.0/24
+#   - named volume + restart policy + batas memori eksplisit (§5.6, §8)
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: citumang-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: citumang
+      POSTGRES_USER: citumang
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?wajib diisi lewat env Portainer, jangan pakai default}
+    ports:
+      - "10.10.10.12:5432:5432"
+    volumes:
+      - citumang-postgres-data:/var/lib/postgresql/data
+    mem_limit: 220m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U citumang -d citumang"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # CATATAN PENTING (29 Nov 2026): image resmi minio/minio dan mirror
+  # quay.io/minio/minio DIHAPUS oleh MinIO Inc. dari registry publik pada
+  # September 2026 — bukan soal docker login, repository-nya memang sudah
+  # tidak ada. Diganti ke bitnamilegacy/minio (vendor resmi lain, Broadcom),
+  # dipin ke digest spesifik agar tidak berubah diam-diam. Format env var
+  # Bitnami berbeda dari image komunitas asli: port diatur lewat
+  # MINIO_API_PORT_NUMBER/MINIO_CONSOLE_PORT_NUMBER, bukan flag --address.
+  minio:
+    image: bitnamilegacy/minio@sha256:451fe6858cb770cc9d0e77ba811ce287420f781c7c1b806a386f6896471a349c
+    container_name: citumang-minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?wajib diisi lewat env Portainer}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?wajib diisi lewat env Portainer}
+      MINIO_API_PORT_NUMBER: "9002"
+      MINIO_CONSOLE_PORT_NUMBER: "9003"
+      MINIO_DEFAULT_BUCKETS: "citumang"
+    ports:
+      - "10.10.10.12:9002:9002"   # S3 API — dipanggil app (CT 101) dan Nginx /media/*
+      - "10.10.10.12:9003:9003"   # Console — LAN saja, JANGAN diekspos ke tunnel
+    volumes:
+      - citumang-minio-data:/bitnami/minio/data
+    mem_limit: 260m
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9002/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  # portainer_agent TIDAK didefinisikan di sini — sudah ada dan sehat
+  # (terverifikasi 29 Nov 2026: container `portainer_agent`, image 2.45.3,
+  # port 9001). Dibuat ulang di sini hanya akan bentrok port.
+
+  node_exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: citumang-node-exporter
+    restart: unless-stopped
+    pid: host
+    network_mode: host
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.sysfs=/host/sys"
+      - "--path.rootfs=/rootfs"
+      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
+    mem_limit: 32m
+
+volumes:
+  citumang-postgres-data:
+  citumang-minio-data:

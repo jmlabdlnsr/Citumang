@@ -1,0 +1,77 @@
+# Stack Portainer untuk CT 101 (app-node, 10.10.10.11)
+# Mengikuti §5.2 Dokumen Rancangan. Dideploy sebagai "Stack" di Portainer
+# dengan sumber Git (repository ini, path deploy/ct101), BUKAN docker run manual.
+#
+# Tidak termasuk di sini: cadvisor, prometheus, portainer (server) — sudah
+# berjalan dari pengerjaan UTS dan sengaja TIDAK disentuh stack ini supaya
+# tidak mengganggu monitoring yang sudah jalan. Migrasinya menjadi pekerjaan
+# lanjutan yang terpisah dari pipeline PaaS ini.
+#
+# STATUS: migrasi Nginx native -> container SUDAH SELESAI (29 Nov 2026).
+# Nginx native di CT 101 sudah `systemctl disable --now nginx`, port 80
+# sekarang dipegang container ini. https://jmlabdlnsr.my.id terverifikasi 200.
+#
+# Sisa pembersihan yang belum dikerjakan:
+#   - container `web-docker` lama (nginx:alpine di port 8080) masih jalan
+#   - route tunnel `docker.jmlabdlnsr.my.id` masih mengarah ke sana
+#
+# Catatan deploy dari nol di host lain: mulai dengan pemetaan "8083:8083",
+# verifikasi `curl -I http://localhost:8083`, baru pindah ke "80:8083".
+
+services:
+  app:
+    image: ghcr.io/jmlabdlnsr/citumang:latest
+    container_name: citumang-app
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      ADMIN_SESSION_SECRET: ${ADMIN_SESSION_SECRET}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+      MINIO_BUCKET: ${MINIO_BUCKET}
+      MINIO_USE_SSL: ${MINIO_USE_SSL:-false}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      NODE_ENV: production
+    # Tidak ada "ports:" di sini dengan sengaja — app hanya diakses lewat
+    # Nginx pada jaringan docker internal, tidak dipublikasikan langsung.
+    expose:
+      - "3000"
+    mem_limit: 320m
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/api/health', r => process.exit(r.statusCode===200?0:1)).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: citumang-nginx
+    restart: unless-stopped
+    depends_on:
+      - app
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "80:8083"
+    mem_limit: 48m
+
+  node_exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: citumang-node-exporter
+    restart: unless-stopped
+    pid: host
+    network_mode: host
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.sysfs=/host/sys"
+      - "--path.rootfs=/rootfs"
+      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
+    mem_limit: 32m

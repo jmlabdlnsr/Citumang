@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { homeAssets } from "@/db/schema";
 import { updateHomeAsset } from "@/app/admin/actions";
 import { isCloudinaryConfigured } from "@/lib/cloudinary";
-import { HOME_ASSET_SLOTS } from "@/lib/home-assets";
+import { HOME_ASSET_SLOTS, resolveMediaUrl } from "@/lib/home-assets";
 
 export default async function SiteAssetsPage() {
   await connection();
@@ -47,9 +47,9 @@ export default async function SiteAssetsPage() {
                 <h2 className="text-sm font-extrabold">{slot.label}</h2>
               </div>
               <div className="relative aspect-[16/10] bg-[#edf0ea]">
-                {asset ? (
+                {asset && resolveMediaUrl(asset.objectKey, asset.cloudinaryUrl) ? (
                   <Image
-                    src={asset.cloudinaryUrl}
+                    src={resolveMediaUrl(asset.objectKey, asset.cloudinaryUrl)!}
                     alt={slot.label}
                     fill
                     unoptimized

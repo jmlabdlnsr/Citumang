@@ -1,8 +1,13 @@
 .git
+.github
 .next
 node_modules
 coverage
 dist
+deploy
 *.tsbuildinfo
+*.tar
 .env*
 npm-debug.log*
+.vscode
+.idea
