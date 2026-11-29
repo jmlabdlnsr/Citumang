@@ -10,8 +10,9 @@ import {
 } from "react";
 import { messages, type Locale } from "@/lib/messages";
 import { site } from "@/lib/site";
-import { isCloudinaryImageUrl } from "@/lib/home-assets";
+import { isUnoptimizedImageUrl } from "@/lib/home-assets";
 import { Brand, Icon } from "./icon";
+import ReservationForm from "./reservation-form";
 import type {
   PublicPackage,
   PublicGalleryItem,
@@ -469,7 +470,7 @@ export default function HomePage({
                   src={slide}
                   alt=""
                   fill
-                  unoptimized={isCloudinaryImageUrl(slide)}
+                  unoptimized={isUnoptimizedImageUrl(slide)}
                   loading={index === 0 ? "eager" : "lazy"}
                   sizes="100vw"
                 />
@@ -514,10 +515,10 @@ export default function HomePage({
           <div className={`${sectionWidth} grid items-center gap-12 lg:grid-cols-2 lg:gap-20`}>
             <div className="relative mx-auto w-full max-w-xl pb-12 pr-8 sm:pb-14 sm:pr-12">
               <div className="relative h-[330px] overflow-hidden rounded-[2rem] sm:h-[440px]">
-                <Image src={profileMainImage} alt={photos[0].alt} fill unoptimized={isCloudinaryImageUrl(profileMainImage)} sizes="(max-width: 700px) 90vw, 560px" className="object-cover" />
+                <Image src={profileMainImage} alt={photos[0].alt} fill unoptimized={isUnoptimizedImageUrl(profileMainImage)} sizes="(max-width: 700px) 90vw, 560px" className="object-cover" />
               </div>
               <div className="absolute bottom-0 right-0 h-40 w-40 overflow-hidden rounded-3xl border-[6px] border-[#f7f7f3] shadow-xl sm:h-56 sm:w-56">
-                <Image src={profileDetailImage} alt={photos[2].alt} fill unoptimized={isCloudinaryImageUrl(profileDetailImage)} sizes="220px" className="object-cover" />
+                <Image src={profileDetailImage} alt={photos[2].alt} fill unoptimized={isUnoptimizedImageUrl(profileDetailImage)} sizes="220px" className="object-cover" />
               </div>
               <div className="absolute left-4 top-6 rounded-full bg-white/95 px-4 py-2 text-xs font-semibold text-[#294037] shadow-lg sm:left-8 sm:top-8">
                 {t.profile.imageCaption}
@@ -567,7 +568,7 @@ export default function HomePage({
                   onClick={() => setOverlay({ kind: "gallery", index })}
                   aria-label={`${t.destinations.openPhoto} ${photo.location}`}
                 >
-                  <Image src={photo.src} alt={photo.alt} fill unoptimized={isCloudinaryImageUrl(photo.src)} sizes={index === 0 ? "(max-width: 1024px) 100vw, 760px" : "(max-width: 1024px) 100vw, 380px"} className="object-cover transition duration-700 group-hover:scale-105" />
+                  <Image src={photo.src} alt={photo.alt} fill unoptimized={isUnoptimizedImageUrl(photo.src)} sizes={index === 0 ? "(max-width: 1024px) 100vw, 760px" : "(max-width: 1024px) 100vw, 380px"} className="object-cover transition duration-700 group-hover:scale-105" />
                   <span className="absolute inset-0 bg-gradient-to-t from-[#101d18]/85 via-[#101d18]/10 to-transparent" />
                   <span className="absolute inset-x-0 bottom-0 p-6 text-white sm:p-8">
                     <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.22em] text-[#f5bd8d]">0{index + 1} / {t.destinations.category}</span>
@@ -605,9 +606,9 @@ export default function HomePage({
                     aria-label={`${t.packages.openDetails} ${item.name}`}
                   >
                     {item.coverSrc ? (
-                      <Image src={item.coverSrc} alt={item.coverAlt} fill unoptimized={isCloudinaryImageUrl(item.coverSrc)} sizes="(max-width: 700px) 100vw, 400px" className="object-cover transition duration-700 group-hover:scale-105" />
+                      <Image src={item.coverSrc} alt={item.coverAlt} fill unoptimized={isUnoptimizedImageUrl(item.coverSrc)} sizes="(max-width: 700px) 100vw, 400px" className="object-cover transition duration-700 group-hover:scale-105" />
                     ) : (
-                      <Image src={photos[0].src} alt={photos[0].alt} fill unoptimized={isCloudinaryImageUrl(photos[0].src)} sizes="(max-width: 700px) 100vw, 400px" className="object-cover transition duration-700 group-hover:scale-105" />
+                      <Image src={photos[0].src} alt={photos[0].alt} fill unoptimized={isUnoptimizedImageUrl(photos[0].src)} sizes="(max-width: 700px) 100vw, 400px" className="object-cover transition duration-700 group-hover:scale-105" />
                     )}
                     <span className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
                     <span className="absolute bottom-4 left-5 rounded-full bg-white/95 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#35433c]">{item.category}</span>
@@ -657,7 +658,7 @@ export default function HomePage({
                   onClick={() => setOverlay({ kind: "gallery", index })}
                   aria-label={`${t.gallery.openPhoto} ${photo.location}`}
                 >
-                  {photo.src && <Image src={photo.src} alt={photo.alt} fill unoptimized={isCloudinaryImageUrl(photo.src)} sizes="(max-width: 700px) 50vw, 400px" className="object-cover transition duration-700 group-hover:scale-105" />}
+                  {photo.src && <Image src={photo.src} alt={photo.alt} fill unoptimized={isUnoptimizedImageUrl(photo.src)} sizes="(max-width: 700px) 50vw, 400px" className="object-cover transition duration-700 group-hover:scale-105" />}
                   <span className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
                   <span className="absolute bottom-4 left-4 text-sm font-semibold text-white sm:bottom-6 sm:left-6 sm:text-base">{photo.label}</span>
                 </button>
@@ -747,6 +748,26 @@ export default function HomePage({
         </section>
         )}
 
+        {pageType === "home" ? (
+          <section
+            id="reservasi"
+            className="bg-[#eef0e9] py-20 sm:py-28"
+            aria-labelledby="reservasi-title"
+          >
+            <div className={sectionWidth}>
+              <h2
+                id="reservasi-title"
+                className="mb-8 text-3xl font-semibold leading-tight text-[#142720] sm:text-4xl"
+              >
+                {t.reservation.title}
+              </h2>
+              <div className="max-w-3xl">
+                <ReservationForm locale={locale} packages={packages} />
+              </div>
+            </div>
+          </section>
+        ) : null}
+
         <section className="bg-[#142720] py-16 text-white sm:py-20">
           <div className={`${sectionWidth} flex flex-col items-start justify-between gap-8 sm:flex-row sm:items-center`}>
             <div>
@@ -811,7 +832,7 @@ export default function HomePage({
             <div className="p-5">
               <div className="relative h-[min(60vw,520px)] overflow-hidden rounded-xl bg-[#10251f]">
                 {displayGallery[overlay.index]?.src && (
-                  <Image src={displayGallery[overlay.index].src!} alt={displayGallery[overlay.index].alt} fill unoptimized={isCloudinaryImageUrl(displayGallery[overlay.index].src)} sizes="(max-width: 700px) 95vw, 900px" className="object-contain" />
+                  <Image src={displayGallery[overlay.index].src!} alt={displayGallery[overlay.index].alt} fill unoptimized={isUnoptimizedImageUrl(displayGallery[overlay.index].src)} sizes="(max-width: 700px) 95vw, 900px" className="object-contain" />
                 )}
               </div>
               <div className="mt-4 flex items-center justify-between gap-4">
@@ -831,7 +852,7 @@ export default function HomePage({
               <div className="mt-4 flex gap-2 overflow-x-auto pb-2">
                 {displayGallery.map((photo, index) => (
                   <button key={photo.key} className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-lg ${overlay.index === index ? "ring-2 ring-[var(--primary)] ring-offset-2" : "opacity-65 hover:opacity-100"}`} aria-label={`${t.gallery.showPhoto} ${photo.location}`} aria-pressed={overlay.index === index} onClick={() => setOverlay({ kind: "gallery", index })}>
-                    {photo.src && <Image src={photo.src} alt="" fill unoptimized={isCloudinaryImageUrl(photo.src)} sizes="100px" className="object-cover" />}
+                    {photo.src && <Image src={photo.src} alt="" fill unoptimized={isUnoptimizedImageUrl(photo.src)} sizes="100px" className="object-cover" />}
                   </button>
                 ))}
               </div>
@@ -844,7 +865,7 @@ export default function HomePage({
                   src={displayPkgs[overlay.index]?.coverSrc ?? photos[0].src}
                   alt={displayPkgs[overlay.index]?.coverAlt ?? photos[0].alt}
                   fill
-                  unoptimized={isCloudinaryImageUrl(displayPkgs[overlay.index]?.coverSrc ?? photos[0].src)}
+                  unoptimized={isUnoptimizedImageUrl(displayPkgs[overlay.index]?.coverSrc ?? photos[0].src)}
                   sizes="600px" className="object-cover"
                 />
               </div>
@@ -868,7 +889,7 @@ export default function HomePage({
             <div className="p-6 sm:p-8">
               {displayArticles[overlay.index]?.coverSrc && (
                 <div className="relative mb-6 h-56 overflow-hidden rounded-2xl">
-                  <Image src={displayArticles[overlay.index].coverSrc!} alt={displayArticles[overlay.index].title} fill unoptimized={isCloudinaryImageUrl(displayArticles[overlay.index].coverSrc)} sizes="600px" className="object-cover" />
+                  <Image src={displayArticles[overlay.index].coverSrc!} alt={displayArticles[overlay.index].title} fill unoptimized={isUnoptimizedImageUrl(displayArticles[overlay.index].coverSrc)} sizes="600px" className="object-cover" />
                 </div>
               )}
               <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-[var(--primary)]">{displayArticles[overlay.index]?.category}</p>

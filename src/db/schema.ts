@@ -83,8 +83,12 @@ export const packages = pgTable(
 
 export const homeAssets = pgTable("home_assets", {
   key: varchar("key", { length: 80 }).primaryKey(),
-  cloudinaryPublicId: varchar("cloudinary_public_id", { length: 255 }).notNull(),
-  cloudinaryUrl: text("cloudinary_url").notNull(),
+  // MinIO object key — jalur penyimpanan utama (§4.3).
+  objectKey: varchar("object_key", { length: 255 }),
+  // Kolom Cloudinary kini opsional: dipakai hanya bila MinIO belum
+  // dikonfigurasi, dan dipertahankan agar data lama tetap terbaca.
+  cloudinaryPublicId: varchar("cloudinary_public_id", { length: 255 }),
+  cloudinaryUrl: text("cloudinary_url"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

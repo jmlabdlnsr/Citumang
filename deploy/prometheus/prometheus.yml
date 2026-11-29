@@ -1,0 +1,29 @@
+# Konfigurasi scrape Prometheus — §5.6 Dokumen Rancangan.
+# Menutup temuan §11.1: sebelumnya Prometheus hanya punya 2 target (dirinya
+# sendiri + cAdvisor), node_exporter belum ada di node mana pun.
+#
+# File ini dipasang ke container Prometheus yang SUDAH berjalan di CT 101
+# (lihat deploy/README.md langkah "Perbarui Prometheus" untuk cara menerapkannya
+# tanpa menghapus container lama).
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: "cadvisor"
+    static_configs:
+      - targets: ["localhost:8081"]
+
+  - job_name: "node_exporter"
+    static_configs:
+      - targets:
+          - "10.10.10.11:9100"   # CT 101 — app-node
+          - "10.10.10.12:9100"   # CT 102 — db-node
+          - "10.10.10.13:9100"   # CT 103 — proxy-node
+        labels:
+          group: "infrastructure"

@@ -9,7 +9,7 @@ import {
   updateGalleryImage,
 } from "@/app/admin/actions";
 import { isCloudinaryConfigured } from "@/lib/cloudinary";
-import { isCloudinaryImageUrl } from "@/lib/home-assets";
+import { isUnoptimizedImageUrl, resolveMediaUrl } from "@/lib/home-assets";
 
 export default async function GalleryPage() {
   await connection();
@@ -54,12 +54,12 @@ export default async function GalleryPage() {
       {rows.length ? (
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {rows.map((item) => {
-            const imgSrc = item.cloudinaryUrl ?? item.localUrl ?? null;
+            const imgSrc = resolveMediaUrl(item.objectKey, item.cloudinaryUrl, item.localUrl);
 
             return (
               <article key={item.id} className="overflow-hidden rounded-2xl border border-[#e2e6df] bg-white">
                 <div className="relative aspect-[4/3] bg-[#edf0ea]">
-                  {imgSrc ? <Image src={imgSrc} alt={item.altId} fill unoptimized={isCloudinaryImageUrl(imgSrc)} sizes="(max-width: 700px) 100vw, 400px" className="object-cover" /> : null}
+                  {imgSrc ? <Image src={imgSrc} alt={item.altId} fill unoptimized={isUnoptimizedImageUrl(imgSrc)} sizes="(max-width: 700px) 100vw, 400px" className="object-cover" /> : null}
                 </div>
                 <div className="flex items-start justify-between gap-3 p-4">
                   <div className="min-w-0">

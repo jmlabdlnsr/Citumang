@@ -18,30 +18,27 @@ import {
   packages,
   prices,
 } from "@/db/schema";
-import { isHomeAssetKey, type HomeAssetKey } from "@/lib/home-assets";
+import { isHomeAssetKey, resolveMediaUrl, type HomeAssetKey } from "@/lib/home-assets";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-/** Resolve image URL from Cloudinary or a remaining local fallback. */
-function resolveImageUrl(
-  localUrl: string | null | undefined,
-  cloudinaryUrl?: string | null | undefined,
-): string | null {
-  if (cloudinaryUrl) return cloudinaryUrl;
-  if (localUrl) return localUrl;
-  return null;
-}
 
 export type PublicHomeAssets = Partial<Record<HomeAssetKey, string>>;
 
 export async function getPublicHomeAssets(): Promise<PublicHomeAssets> {
   const rows = await db
-    .select({ key: homeAssets.key, cloudinaryUrl: homeAssets.cloudinaryUrl })
+    .select({
+      key: homeAssets.key,
+      objectKey: homeAssets.objectKey,
+      cloudinaryUrl: homeAssets.cloudinaryUrl,
+    })
     .from(homeAssets);
   const result: PublicHomeAssets = {};
 
   for (const row of rows) {
-    if (isHomeAssetKey(row.key)) result[row.key] = row.cloudinaryUrl;
+    if (isHomeAssetKey(row.key)) {
+      const url = resolveMediaUrl(row.objectKey, row.cloudinaryUrl);
+      if (url) result[row.key] = url;
+    }
   }
 
   return result;
@@ -143,7 +140,7 @@ export async function getPublicPackages(limit?: number): Promise<PublicPackage[]
     minPeserta: pkg.minPeserta ?? null,
     maksPeserta: pkg.maksPeserta ?? null,
     fasilitas: pkg.fasilitas ?? [],
-    coverUrl: resolveImageUrl(null, pkg.coverCloudinaryUrl),
+    coverUrl: resolveMediaUrl(pkg.coverObjectKey, pkg.coverCloudinaryUrl),
     prices: allPrices
       .filter((pr) => pr.packageId === pkg.id)
       .map((pr) => ({
@@ -179,7 +176,7 @@ export async function getPublicGallery(limit?: number): Promise<PublicGalleryIte
     altEn: item.altEn,
     tipe: item.tipe,
     imageUrl: item.tipe === "foto"
-      ? resolveImageUrl(item.localUrl, item.cloudinaryUrl)
+      ? resolveMediaUrl(item.objectKey, item.cloudinaryUrl, item.localUrl)
       : null,
     embedUrl: item.embedUrl ?? null,
   }));
@@ -205,6 +202,7 @@ export async function getPublicArticles(
       excerptId: articles.excerptId,
       excerptEn: articles.excerptEn,
       coverCloudinaryUrl: articles.coverCloudinaryUrl,
+      coverObjectKey: articles.coverObjectKey,
       kategoriId: articles.kategoriId,
       namaId: artikelKategori.namaId,
       namaEn: artikelKategori.namaEn,
@@ -230,7 +228,7 @@ export async function getPublicArticles(
     titleEn: r.titleEn,
     excerptId: r.excerptId ?? null,
     excerptEn: r.excerptEn ?? null,
-    coverUrl: resolveImageUrl(null, r.coverCloudinaryUrl),
+    coverUrl: resolveMediaUrl(r.coverObjectKey, r.coverCloudinaryUrl),
     kategoriId: r.kategoriId ?? null,
     kategoriNamaId: r.namaId ?? null,
     kategoriNamaEn: r.namaEn ?? null,

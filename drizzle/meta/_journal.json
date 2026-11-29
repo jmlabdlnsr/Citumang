@@ -15,6 +15,20 @@
       "when": 1795404016485,
       "tag": "0001_certain_triton",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795897739650,
+      "tag": "0002_complete_mister_fear",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795934687919,
+      "tag": "0003_tidy_lionheart",
+      "breakpoints": true
     }
   ]
 }

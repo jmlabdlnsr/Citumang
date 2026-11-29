@@ -15,14 +15,12 @@ import {
   homeAssets,
   packages,
   prices,
+  reservations,
 } from "@/db/schema";
 import bcrypt from "bcryptjs";
 import { getAdminSession } from "@/lib/auth";
 import { publicAdminEmailSchema } from "@/lib/admin-email";
-import {
-  deleteCloudinaryImage,
-  uploadCloudinaryImage,
-} from "@/lib/cloudinary";
+import { deleteMedia, uploadMedia } from "@/lib/media";
 import { isHomeAssetKey } from "@/lib/home-assets";
 
 async function requireAdmin() {
@@ -68,14 +66,15 @@ export async function createPackage(formData: FormData) {
   });
   const file = getOptionalImage(formData, "cover");
   const image = file
-    ? await uploadCloudinaryImage(file, "citumang/packages")
+    ? await uploadMedia(file, "citumang/packages")
     : null;
   await db.insert(packages).values({
     ...data,
     ...(image
       ? {
-          coverCloudinaryPublicId: image.publicId,
-          coverCloudinaryUrl: image.url,
+          coverObjectKey: image.objectKey,
+          coverCloudinaryPublicId: image.cloudinaryPublicId,
+          coverCloudinaryUrl: image.cloudinaryUrl,
         }
       : {}),
   });
@@ -93,15 +92,16 @@ export async function updatePackageCover(formData: FormData) {
     .where(eq(packages.id, id))
     .limit(1);
   if (!existing) throw new Error("Paket tidak ditemukan");
-  const image = await uploadCloudinaryImage(
+  const image = await uploadMedia(
     getRequiredImage(formData, "cover"),
     "citumang/packages",
   );
   await db
     .update(packages)
     .set({
-      coverCloudinaryPublicId: image.publicId,
-      coverCloudinaryUrl: image.url,
+      coverObjectKey: image.objectKey,
+      coverCloudinaryPublicId: image.cloudinaryPublicId,
+      coverCloudinaryUrl: image.cloudinaryUrl,
       updatedAt: new Date(),
     })
     .where(eq(packages.id, id));
@@ -166,14 +166,15 @@ export async function createArticle(formData: FormData) {
   };
   const file = getOptionalImage(formData, "cover");
   const image = file
-    ? await uploadCloudinaryImage(file, "citumang/articles")
+    ? await uploadMedia(file, "citumang/articles")
     : null;
   await db.insert(articles).values({
     ...articleData,
     ...(image
       ? {
-          coverCloudinaryPublicId: image.publicId,
-          coverCloudinaryUrl: image.url,
+          coverObjectKey: image.objectKey,
+          coverCloudinaryPublicId: image.cloudinaryPublicId,
+          coverCloudinaryUrl: image.cloudinaryUrl,
         }
       : {}),
   });
@@ -191,15 +192,16 @@ export async function updateArticleCover(formData: FormData) {
     .where(eq(articles.id, id))
     .limit(1);
   if (!existing) throw new Error("Artikel tidak ditemukan");
-  const image = await uploadCloudinaryImage(
+  const image = await uploadMedia(
     getRequiredImage(formData, "cover"),
     "citumang/articles",
   );
   await db
     .update(articles)
     .set({
-      coverCloudinaryPublicId: image.publicId,
-      coverCloudinaryUrl: image.url,
+      coverObjectKey: image.objectKey,
+      coverCloudinaryPublicId: image.cloudinaryPublicId,
+      coverCloudinaryUrl: image.cloudinaryUrl,
       updatedAt: new Date(),
     })
     .where(eq(articles.id, id));
@@ -236,7 +238,7 @@ export async function createGalleryItem(formData: FormData) {
   const titleEn = z.string().trim().min(2).parse(formData.get("titleEn"));
   const altId = z.string().trim().min(2).parse(formData.get("altId"));
   const altEn = z.string().trim().min(2).parse(formData.get("altEn"));
-  const image = await uploadCloudinaryImage(
+  const image = await uploadMedia(
     getRequiredImage(formData, "file"),
     "citumang/gallery",
   );
@@ -246,8 +248,9 @@ export async function createGalleryItem(formData: FormData) {
     titleEn,
     altId,
     altEn,
-    cloudinaryPublicId: image.publicId,
-    cloudinaryUrl: image.url,
+    objectKey: image.objectKey,
+    cloudinaryPublicId: image.cloudinaryPublicId,
+    cloudinaryUrl: image.cloudinaryUrl,
   });
 
   revalidatePath("/admin/gallery");
@@ -266,15 +269,16 @@ export async function updateGalleryImage(formData: FormData) {
   if (!existing || existing.tipe !== "foto") {
     throw new Error("Foto galeri tidak ditemukan");
   }
-  const image = await uploadCloudinaryImage(
+  const image = await uploadMedia(
     getRequiredImage(formData, "file"),
     "citumang/gallery",
   );
   await db
     .update(galleryItems)
     .set({
-      cloudinaryPublicId: image.publicId,
-      cloudinaryUrl: image.url,
+      objectKey: image.objectKey,
+      cloudinaryPublicId: image.cloudinaryPublicId,
+      cloudinaryUrl: image.cloudinaryUrl,
       localUrl: null,
       updatedAt: new Date(),
     })
@@ -293,10 +297,11 @@ export async function deleteGalleryItem(formData: FormData) {
     .limit(1);
 
   if (item) {
-    // Hapus dari Cloudinary (backward-compat)
-    if (item.cloudinaryPublicId) {
-      await deleteCloudinaryImage(item.cloudinaryPublicId);
-    }
+    // Hapus dari penyimpanan mana pun yang menyimpannya (MinIO/Cloudinary)
+    await deleteMedia({
+      objectKey: item.objectKey,
+      cloudinaryPublicId: item.cloudinaryPublicId,
+    });
 
     // Hapus file lokal jika ada
     if (item.localUrl?.startsWith("/uploads/gallery/")) {
@@ -318,7 +323,7 @@ export async function updateHomeAsset(formData: FormData) {
     .string()
     .refine(isHomeAssetKey, "Jenis aset beranda tidak valid")
     .parse(formData.get("key"));
-  const image = await uploadCloudinaryImage(
+  const image = await uploadMedia(
     getRequiredImage(formData, "file"),
     "citumang/home",
   );
@@ -327,21 +332,38 @@ export async function updateHomeAsset(formData: FormData) {
     .insert(homeAssets)
     .values({
       key,
-      cloudinaryPublicId: image.publicId,
-      cloudinaryUrl: image.url,
+      objectKey: image.objectKey,
+      cloudinaryPublicId: image.cloudinaryPublicId,
+      cloudinaryUrl: image.cloudinaryUrl,
       updatedAt: new Date(),
     })
     .onConflictDoUpdate({
       target: homeAssets.key,
       set: {
-        cloudinaryPublicId: image.publicId,
-        cloudinaryUrl: image.url,
+        objectKey: image.objectKey,
+        cloudinaryPublicId: image.cloudinaryPublicId,
+        cloudinaryUrl: image.cloudinaryUrl,
         updatedAt: new Date(),
       },
     });
 
   revalidatePath("/admin/site-assets");
   revalidateHome();
+}
+
+// ─── Reservasi ─────────────────────────────────────────────────────────────
+
+export async function updateReservationStatus(formData: FormData) {
+  await requireAdmin();
+  const status = z
+    .enum(["menunggu", "dikonfirmasi", "dibatalkan", "selesai"])
+    .parse(formData.get("status"));
+  await db
+    .update(reservations)
+    .set({ status, updatedAt: new Date() })
+    .where(eq(reservations.id, Number(formData.get("id"))));
+  revalidatePath("/admin/reservations");
+  revalidatePath("/admin/dashboard");
 }
 
 // ─── FAQ ───────────────────────────────────────────────────────────────────
