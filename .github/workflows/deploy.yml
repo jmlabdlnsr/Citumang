@@ -3,10 +3,6 @@ name: Build and Push Image
 # Pipeline PaaS — §8 Dokumen Rancangan Final Project Citumang Cloud.
 # Build dilakukan di GitHub Actions (bukan di CT 101) karena `next build`
 # menuntut 1-2 GB RAM, sementara CT 101 hanya 1,5 GiB (§4.4).
-#
-# Alur: push ke main -> build image -> push ke GHCR dengan tag :<sha> dan
-# :latest -> (opsional) panggil webhook Portainer agar stack di CT 101
-# menarik image baru dan redeploy.
 
 on:
   push:
@@ -15,7 +11,6 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
 
 jobs:
   build-and-push:
@@ -27,6 +22,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      # Nama image Docker wajib huruf kecil semua, sedangkan nama repo
+      # mengandung huruf kapital (Citumang). Tanpa langkah ini, build gagal
+      # dengan "invalid tag".
+      - name: Siapkan nama image huruf kecil
+        run: echo "IMAGE_NAME=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -43,20 +44,15 @@ jobs:
         with:
           context: .
           push: true
-          # Ketentuan 2 §8: dua tag — SHA untuk reprodusibilitas (dirujuk
-          # compose file), latest untuk kemudahan memeriksa image terbaru.
+          # Dua tag: SHA untuk reprodusibilitas, latest untuk kemudahan (§8 nomor 2)
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # Langkah opsional: trigger redeploy otomatis lewat webhook Portainer
-      # Stack. Aktifkan setelah PORTAINER_WEBHOOK_URL ditambahkan sebagai
-      # secret repo (Settings > Secrets and variables > Actions).
-      # Portainer menyediakan URL ini di halaman Stack > Webhooks setelah
-      # stack dibuat dari Git (lihat deploy/README.md).
+      # Opsional: redeploy otomatis lewat webhook Portainer Stack.
+      # Aktifkan setelah PORTAINER_WEBHOOK_URL ditambahkan sebagai secret repo.
       - name: Trigger Portainer redeploy
         if: ${{ vars.ENABLE_PORTAINER_WEBHOOK == 'true' }}
-        run: |
-          curl -fsSL -X POST "${{ secrets.PORTAINER_WEBHOOK_URL }}"
+        run: curl -fsSL -X POST "${{ secrets.PORTAINER_WEBHOOK_URL }}"
